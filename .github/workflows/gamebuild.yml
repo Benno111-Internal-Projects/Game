@@ -83,6 +83,16 @@ jobs:
           path: .deps/game-main/.deps/Benno111Engene
           persist-credentials: false
 
+      - name: Set up Python for asset builds
+        if: hashFiles('.deps/game-main/tools/requirements.txt') != ''
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install asset build dependencies
+        if: hashFiles('.deps/game-main/tools/requirements.txt') != ''
+        run: python -m pip install -r tools/requirements.txt
+
       - name: Install Linux build dependencies
         if: matrix.platform == 'linux'
         run: |
