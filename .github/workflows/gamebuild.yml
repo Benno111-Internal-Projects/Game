@@ -7,13 +7,42 @@ on:
     inputs:
       game_ref:
         description: game-main branch, tag, or full 40-character commit SHA
-        default: da0ccb5d213c1836a7e56f8b786a52a944ee7b88
+        default: refs/heads/main
 
 permissions:
   contents: read
 
 jobs:
+  sources:
+    name: Resolve source commits
+    runs-on: ubuntu-24.04
+    outputs:
+      game: ${{ steps.resolve.outputs.game }}
+      framework: ${{ steps.resolve.outputs.framework }}
+    steps:
+      - name: Resolve game and engine revisions
+        id: resolve
+        env:
+          GAME_REF: ${{ inputs.game_ref || 'refs/heads/main' }}
+          GAME_TOKEN: ${{ secrets.GAME_READ_TOKEN || secrets.YY }}
+          FRAMEWORK_TOKEN: ${{ secrets.YY }}
+        run: |
+          if [[ "$GAME_REF" =~ ^[0-9a-fA-F]{4,39}$ ]]; then
+            echo "::error::Use the full 40-character commit SHA for game_ref. For a hex-only branch or tag, use refs/heads/ or refs/tags/."
+            exit 1
+          fi
+
+          encoded_game_ref="$(jq -nr --arg ref "$GAME_REF" '$ref | @uri')"
+          game="$(GH_TOKEN="$GAME_TOKEN" gh api "repos/Benno111-Internal-Projects/game-main/commits/$encoded_game_ref" --jq .sha)"
+          framework="$(GH_TOKEN="$FRAMEWORK_TOKEN" gh api 'repos/Benno111-Internal-Projects/Benno111Engene/commits/refs%2Fheads%2Fmain' --jq .sha)"
+
+          echo "game=$game" >> "$GITHUB_OUTPUT"
+          echo "framework=$framework" >> "$GITHUB_OUTPUT"
+          echo "game-main @ $game"
+          echo "Benno111Engene @ $framework"
+
   gamebuild:
+    needs: sources
     name: ${{ matrix.platform }}
     strategy:
       fail-fast: false
@@ -37,48 +66,20 @@ jobs:
         working-directory: .deps/game-main
 
     steps:
-      - name: Validate game revision
-        shell: bash
-        working-directory: ${{ github.workspace }}
-        env:
-          GAME_REF: ${{ inputs.game_ref || 'da0ccb5d213c1836a7e56f8b786a52a944ee7b88' }}
-        run: |
-          if [[ "$GAME_REF" =~ ^[0-9a-fA-F]{4,39}$ ]]; then
-            echo "::error::Use the full 40-character commit SHA for game_ref. For a hex-only branch or tag, use refs/heads/ or refs/tags/."
-            exit 1
-          fi
-
       - name: Download game-main
         uses: actions/checkout@v4
         with:
           repository: Benno111-Internal-Projects/game-main
-          ref: ${{ inputs.game_ref || 'da0ccb5d213c1836a7e56f8b786a52a944ee7b88' }}
+          ref: ${{ needs.sources.outputs.game }}
           token: ${{ secrets.GAME_READ_TOKEN || secrets.YY }}
           path: .deps/game-main
           persist-credentials: false
-
-      - name: Read framework revision
-        id: sources
-        shell: bash
-        env:
-          YY: ${{ secrets.YY }}
-        run: |
-          revision="$(tr -d '\r\n' < framework-revision.txt)"
-          if [[ ! "$revision" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "::error::framework-revision.txt must contain a full commit SHA."
-            exit 1
-          fi
-          if [[ -z "$YY" ]]; then
-            echo "::error::Set the YY Actions secret to a token with read access to Benno111Engene."
-            exit 1
-          fi
-          echo "framework=$revision" >> "$GITHUB_OUTPUT"
 
       - name: Download Benno111Engene
         uses: actions/checkout@v4
         with:
           repository: Benno111-Internal-Projects/Benno111Engene
-          ref: ${{ steps.sources.outputs.framework }}
+          ref: ${{ needs.sources.outputs.framework }}
           token: ${{ secrets.YY }}
           path: .deps/game-main/.deps/Benno111Engene
           persist-credentials: false
