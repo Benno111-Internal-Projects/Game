@@ -241,7 +241,7 @@ jobs:
 
       - name: Build unsigned iOS device app
         if: matrix.platform == 'ios'
-        run: cmake --build build --config Release --target benno111-engene --parallel "$(sysctl -n hw.logicalcpu)"
+        run: cmake --build build --config Release --target ios-package-assets --parallel "$(sysctl -n hw.logicalcpu)"
 
       - name: Package iOS IPA
         if: matrix.platform == 'ios'
