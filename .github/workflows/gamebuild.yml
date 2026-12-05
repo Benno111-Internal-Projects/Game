@@ -8,6 +8,9 @@ on:
       game_ref:
         description: game-main branch, tag, or full 40-character commit SHA
         default: refs/heads/main
+      framework_ref:
+        description: Benno111Engene branch, tag, or full 40-character commit SHA
+        default: refs/heads/main
 
 permissions:
   contents: read
@@ -24,6 +27,7 @@ jobs:
         id: resolve
         env:
           GAME_REF: ${{ inputs.game_ref || 'refs/heads/main' }}
+          FRAMEWORK_REF: ${{ inputs.framework_ref || 'refs/heads/main' }}
           GAME_TOKEN: ${{ secrets.GAME_READ_TOKEN || secrets.YY }}
           FRAMEWORK_TOKEN: ${{ secrets.YY }}
         run: |
@@ -34,7 +38,12 @@ jobs:
 
           encoded_game_ref="$(jq -nr --arg ref "$GAME_REF" '$ref | @uri')"
           game="$(GH_TOKEN="$GAME_TOKEN" gh api "repos/Benno111-Internal-Projects/game-main/commits/$encoded_game_ref" --jq .sha)"
-          framework="$(GH_TOKEN="$FRAMEWORK_TOKEN" gh api 'repos/Benno111-Internal-Projects/Benno111Engene/commits/refs%2Fheads%2Fmain' --jq .sha)"
+          if [[ "$FRAMEWORK_REF" =~ ^[0-9a-fA-F]{4,39}$ ]]; then
+            echo "::error::Use the full 40-character commit SHA for framework_ref."
+            exit 1
+          fi
+          encoded_framework_ref="$(jq -nr --arg ref "$FRAMEWORK_REF" '$ref | @uri')"
+          framework="$(GH_TOKEN="$FRAMEWORK_TOKEN" gh api "repos/Benno111-Internal-Projects/Benno111Engene/commits/$encoded_framework_ref" --jq .sha)"
 
           echo "game=$game" >> "$GITHUB_OUTPUT"
           echo "framework=$framework" >> "$GITHUB_OUTPUT"
@@ -107,7 +116,16 @@ jobs:
           cmake --build build --parallel
           ./build/benno111-engene --check-levels
           ./build/benno111-engene --check-worlds
-          tar -czf benno111-engene-linux.tar.gz -C build benno111-engene assets shaders
+          (
+            cd build
+            shopt -s nullglob
+            libraries=(libbenno111-engine.so* libraylib.so*)
+            if (( ${#libraries[@]} )); then
+              ldd ./benno111-engene
+              ldd ./benno111-engene | grep -q 'not found' && exit 1
+            fi
+            tar -czf ../benno111-engene-linux.tar.gz benno111-engene assets shaders "${libraries[@]}"
+          )
 
       - name: Build Windows
         if: matrix.platform == 'windows'
@@ -318,6 +336,7 @@ jobs:
           name: benno111-engene-windows
           path: |
             .deps/game-main/build/Release/benno111-engene*.exe
+            .deps/game-main/build/Release/*.dll
             .deps/game-main/build/Release/assets/
             .deps/game-main/build/Release/shaders/
           if-no-files-found: error
