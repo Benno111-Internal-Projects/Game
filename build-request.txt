@@ -1,4 +1,4 @@
-Game source: 0ed87b75a8792838ad620536ea3e72ff615a1a16
+Game source: c8697cabc2918e4f0526dda4315b82040917b6c1
 Engine source: d0162012a919e56f5f68e7e83c4baf5bb6f1012a
-Requested build: Avatar-specific head collider fit and head rotation
+Requested build: Dynamic hair crown drape and settling checks
 The Game build push workflow resolves game-main/main and Benno111Engene/main.
