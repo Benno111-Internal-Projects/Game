@@ -107,7 +107,7 @@ jobs:
         if: matrix.platform == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y xorg-dev libgl1-mesa-dev libasound2-dev pkg-config libcurl4-openssl-dev
+          sudo apt-get install -y xorg-dev libgl1-mesa-dev libasound2-dev pkg-config libcurl4-openssl-dev xvfb xauth
 
       - name: Check responsive editor layout
         if: matrix.platform == 'linux'
@@ -120,8 +120,15 @@ jobs:
       - name: Build Linux
         if: matrix.platform == 'linux'
         run: |
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DGLFW_BUILD_WAYLAND=OFF
+          editor_args=()
+          if [[ -f .deps/Benno111Engene/tests/editor_render_test.c ]]; then
+            editor_args+=(-DBENNO111_BUILD_EDITOR_RENDER_TESTS=ON)
+          fi
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DGLFW_BUILD_WAYLAND=OFF "${editor_args[@]}"
           cmake --build build --parallel
+          if [[ -f .deps/Benno111Engene/tests/editor_render_test.c ]]; then
+            LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a ./build/engine-editor-render-test
+          fi
           ./build/benno111-engene --check-levels
           ./build/benno111-engene --check-worlds
           (
