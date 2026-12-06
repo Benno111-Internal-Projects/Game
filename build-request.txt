@@ -1,4 +1,4 @@
-Game source: d3b30c0a6ec0ad105d5c638b8164aab748d9d92f
+Game source: 980656545487476add07a3433d72a8ada332e3c6
 Engine source: d0162012a919e56f5f68e7e83c4baf5bb6f1012a
-Requested build: Adaptive hair control-point distribution with fixed simulation budget
+Requested build: Four duplicate hair ties per color, 20-tie cap, inventory v7 migration
 The Game build push workflow resolves game-main/main and Benno111Engene/main.

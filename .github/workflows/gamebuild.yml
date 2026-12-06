@@ -141,6 +141,14 @@ jobs:
             /tmp/hair-adaptive-test
           fi
 
+      - name: Check hair tie duplicate IDs and capacity
+        if: matrix.platform == 'linux'
+        run: |
+          if [[ -f tests/hair_tie_copies_test.c ]]; then
+            cc -std=c99 -Wall -Wextra -Werror tests/hair_tie_copies_test.c -o /tmp/hair-tie-copies-test
+            /tmp/hair-tie-copies-test
+          fi
+
       - name: Build Linux
         if: matrix.platform == 'linux'
         run: |
