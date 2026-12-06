@@ -1,4 +1,4 @@
-Game source: c8697cabc2918e4f0526dda4315b82040917b6c1
+Game source: d3b30c0a6ec0ad105d5c638b8164aab748d9d92f
 Engine source: d0162012a919e56f5f68e7e83c4baf5bb6f1012a
-Requested build: Dynamic hair crown drape and settling checks
+Requested build: Adaptive hair control-point distribution with fixed simulation budget
 The Game build push workflow resolves game-main/main and Benno111Engene/main.

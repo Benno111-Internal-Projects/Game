@@ -133,6 +133,14 @@ jobs:
             /tmp/hair-settling-test
           fi
 
+      - name: Check adaptive hair control points
+        if: matrix.platform == 'linux'
+        run: |
+          if [[ -f tests/hair_adaptive_test.c ]]; then
+            cc -std=c99 -Wall -Wextra -Werror tests/hair_adaptive_test.c -lm -o /tmp/hair-adaptive-test
+            /tmp/hair-adaptive-test
+          fi
+
       - name: Build Linux
         if: matrix.platform == 'linux'
         run: |
