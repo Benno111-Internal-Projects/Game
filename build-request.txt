@@ -1,4 +1,4 @@
-Game source: 409fb4d7c272a66ad3639acccb4a0fb6bbddab0b
+Game source: 51df5b6f0136de057a4a9f84f4ad58ffd44d1d55
 Engine source: d0162012a919e56f5f68e7e83c4baf5bb6f1012a
-Requested build: Windows editor compilation fix (near/far macro collision)
+Requested build: Desktop world editor mouse rotation fix and regression checks
 The Game build push workflow resolves game-main/main and Benno111Engene/main.
