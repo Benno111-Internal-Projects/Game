@@ -353,6 +353,7 @@ jobs:
           (cd ios-package && zip -qry ../benno111-engene-ios.ipa Payload)
 
       - name: Upload Linux build
+        id: linux-build
         if: matrix.platform == 'linux'
         uses: actions/upload-artifact@v4
         with:
@@ -361,6 +362,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload campaign level pack
+        id: level-pack
         if: matrix.platform == 'linux'
         uses: actions/upload-artifact@v4
         with:
@@ -369,6 +371,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload main campaign world pack
+        id: world-pack
         if: matrix.platform == 'linux'
         uses: actions/upload-artifact@v4
         with:
@@ -377,6 +380,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload Windows build
+        id: windows-build
         if: matrix.platform == 'windows'
         uses: actions/upload-artifact@v4
         with:
@@ -389,6 +393,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload Linux installer
+        id: linux-installer
         if: matrix.platform == 'linux'
         uses: actions/upload-artifact@v4
         with:
@@ -397,6 +402,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload Windows installer
+        id: windows-installer
         if: matrix.platform == 'windows'
         uses: actions/upload-artifact@v4
         with:
@@ -405,6 +411,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload Android APK
+        id: android-apk
         if: matrix.platform == 'android'
         uses: actions/upload-artifact@v4
         with:
@@ -413,6 +420,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload iOS IPA
+        id: ios-ipa
         if: matrix.platform == 'ios'
         uses: actions/upload-artifact@v4
         with:
@@ -420,51 +428,71 @@ jobs:
           path: .deps/game-main/benno111-engene-ios.ipa
           if-no-files-found: error
 
-  development-downloads:
-    name: Development build downloads
-    needs: [sources, gamebuild]
-    if: ${{ always() }}
-    runs-on: ubuntu-24.04
-    permissions:
-      actions: read
-      contents: read
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GAME_REVISION: ${{ needs.sources.outputs.game }}
-      ENGINE_REVISION: ${{ needs.sources.outputs.framework }}
-      BUILD_RESULT: ${{ needs.gamebuild.result }}
-    steps:
-      - name: Write Markdown download summary
+      # Each matrix job publishes its own Markdown immediately after its uploads.
+      - name: Write platform download summary
+        if: ${{ always() }}
         shell: bash
+        working-directory: ${{ github.workspace }}
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          BUILD_RESULT: ${{ job.status }}
+          GAME_REVISION: ${{ needs.sources.outputs.game }}
+          ENGINE_REVISION: ${{ needs.sources.outputs.framework }}
+          LINUX_BUILD: ${{ steps.linux-build.outputs.artifact-url }}
+          LEVEL_PACK: ${{ steps.level-pack.outputs.artifact-url }}
+          WORLD_PACK: ${{ steps.world-pack.outputs.artifact-url }}
+          WINDOWS_BUILD: ${{ steps.windows-build.outputs.artifact-url }}
+          LINUX_INSTALLER: ${{ steps.linux-installer.outputs.artifact-url }}
+          WINDOWS_INSTALLER: ${{ steps.windows-installer.outputs.artifact-url }}
+          ANDROID_APK: ${{ steps.android-apk.outputs.artifact-url }}
+          IOS_IPA: ${{ steps.ios-ipa.outputs.artifact-url }}
         run: |
           set -euo pipefail
-          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          artifacts="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" | jq '[.[].artifacts[] | select(.expired == false)]')"
+
+          package() {
+            local label="$1" url="$2"
+            if [[ -n "$url" ]]; then
+              printf '| %s | [Download ZIP](%s) |\n' "$label" "$url"
+            else
+              printf '| %s | Not available in this job |\n' "$label"
+            fi
+          }
+
+          case "$PLATFORM" in
+            windows) title='Windows x64' ;;
+            linux) title='Linux' ;;
+            android) title='Android' ;;
+            ios) title='iOS' ;;
+            *) echo "Unexpected platform: $PLATFORM" >&2; exit 1 ;;
+          esac
+
           {
-            echo '## Development build downloads'
-            echo
-            printf '**Build status:** %s | [Build logs](%s)\n\n' "$BUILD_RESULT" "$run_url"
-            printf -- '- Game revision: `%s`\n- Engine revision: `%s`\n\n' "${GAME_REVISION:-unresolved}" "${ENGINE_REVISION:-unresolved}"
-            echo '| Platform / package | Download |'
+            printf '## %s development build\n\n' "$title"
+            printf '**Build status:** %s\n\n' "$BUILD_RESULT"
+            printf -- '- Game revision: `%s`\n- Engine revision: `%s`\n\n' "$GAME_REVISION" "$ENGINE_REVISION"
+            echo '| Package | Download |'
             echo '| --- | --- |'
-            while IFS='|' read -r name label; do
-              id="$(jq -r --arg name "$name" '[.[] | select(.name == $name)] | sort_by(.id) | last | .id // empty' <<< "$artifacts")"
-              if [[ -n "$id" ]]; then
-                printf '| %s | [Download ZIP](%s/artifacts/%s) |\n' "$label" "$run_url" "$id"
-              else
-                printf '| %s | Not available in this run |\n' "$label"
-              fi
-            done <<'PACKAGES'
-          benno111-engene-windows|Windows x64 portable
-          benno111-engene-windows-installer|Windows x64 installer
-          benno111-engene-linux|Linux portable
-          benno111-engene-linux-installer|Linux installer
-          benno111-engene-android|Android debug APK
-          benno111-engene-ios|iOS unsigned IPA
-          dorfplatformer-level-pack|Campaign level pack
-          dorfplatformer-world-pack|World pack
-          PACKAGES
+            case "$PLATFORM" in
+              windows)
+                package 'Portable build' "$WINDOWS_BUILD"
+                package 'Installer' "$WINDOWS_INSTALLER"
+                ;;
+              linux)
+                package 'Portable build' "$LINUX_BUILD"
+                package 'Installer' "$LINUX_INSTALLER"
+                package 'Campaign level pack' "$LEVEL_PACK"
+                package 'World pack' "$WORLD_PACK"
+                ;;
+              android)
+                package 'Debug APK' "$ANDROID_APK"
+                ;;
+              ios)
+                package 'Unsigned IPA' "$IOS_IPA"
+                ;;
+            esac
             echo
-            echo 'Sign in to GitHub to download artifacts. Extract the outer ZIP before using the enclosed installer, APK, IPA or tar.gz.'
-            echo 'The iOS IPA is unsigned and must be signed for installation. Artifacts expire according to repository retention settings.'
+            echo 'Sign in to GitHub to download artifacts. Extract the outer ZIP first. Artifacts expire according to repository retention settings.'
+            if [[ "$PLATFORM" == ios ]]; then
+              echo 'The unsigned IPA requires signing before installation.'
+            fi
           } >> "$GITHUB_STEP_SUMMARY"

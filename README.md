@@ -8,7 +8,7 @@ Download the latest development version of the game from GitHub Actions. These b
 
 ## Quick downloads
 
-Open a build run and select **Summary**. The **Development build downloads** table contains direct links to every artifact available in that run, including successful platforms when another platform fails.
+Open a build run and select **Summary**. Each platform job (Windows, Linux, Android, iOS) publishes its own **development build** Markdown download table as soon as that job completes. There is no need to wait for other platforms. Failed jobs identify unavailable packages while retaining links for any successful uploads. Linux also publishes the campaign level and world packs.
 
 | Platform | Package | Artifact name |
 | --- | --- | --- |
@@ -31,7 +31,7 @@ After authenticating with `gh auth login`, download an artifact by name from a r
 gh run download --repo Benno111-Internal-Projects/Game --name benno111-engene-windows
 ```
 
-The command above selects the latest available matching artifact. For a specific run, first find the run ID:
+For a specific run, first find the run ID:
 
 ```sh
 gh run list --repo Benno111-Internal-Projects/Game --workflow gamebuild.yml
