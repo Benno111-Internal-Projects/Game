@@ -1,4 +1,4 @@
-Game source: 51df5b6f0136de057a4a9f84f4ad58ffd44d1d55
+Game source: 0ed87b75a8792838ad620536ea3e72ff615a1a16
 Engine source: d0162012a919e56f5f68e7e83c4baf5bb6f1012a
-Requested build: Desktop world editor mouse rotation fix and regression checks
+Requested build: Avatar-specific head collider fit and head rotation
 The Game build push workflow resolves game-main/main and Benno111Engene/main.

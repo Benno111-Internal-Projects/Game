@@ -117,6 +117,14 @@ jobs:
             /tmp/world-editor-layout-test
           fi
 
+      - name: Check hair head collision fit
+        if: matrix.platform == 'linux'
+        run: |
+          if [[ -f tests/hair_head_fit_test.c ]]; then
+            cc -std=c99 -Wall -Wextra -Werror tests/hair_head_fit_test.c -lm -o /tmp/hair-head-fit-test
+            /tmp/hair-head-fit-test
+          fi
+
       - name: Build Linux
         if: matrix.platform == 'linux'
         run: |
