@@ -419,3 +419,52 @@ jobs:
           name: benno111-engene-ios
           path: .deps/game-main/benno111-engene-ios.ipa
           if-no-files-found: error
+
+  development-downloads:
+    name: Development build downloads
+    needs: [sources, gamebuild]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GAME_REVISION: ${{ needs.sources.outputs.game }}
+      ENGINE_REVISION: ${{ needs.sources.outputs.framework }}
+      BUILD_RESULT: ${{ needs.gamebuild.result }}
+    steps:
+      - name: Write Markdown download summary
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          artifacts="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" | jq '[.[].artifacts[] | select(.expired == false)]')"
+          {
+            echo '## Development build downloads'
+            echo
+            printf '**Build status:** %s | [Build logs](%s)\n\n' "$BUILD_RESULT" "$run_url"
+            printf -- '- Game revision: `%s`\n- Engine revision: `%s`\n\n' "${GAME_REVISION:-unresolved}" "${ENGINE_REVISION:-unresolved}"
+            echo '| Platform / package | Download |'
+            echo '| --- | --- |'
+            while IFS='|' read -r name label; do
+              id="$(jq -r --arg name "$name" '[.[] | select(.name == $name)] | sort_by(.id) | last | .id // empty' <<< "$artifacts")"
+              if [[ -n "$id" ]]; then
+                printf '| %s | [Download ZIP](%s/artifacts/%s) |\n' "$label" "$run_url" "$id"
+              else
+                printf '| %s | Not available in this run |\n' "$label"
+              fi
+            done <<'PACKAGES'
+          benno111-engene-windows|Windows x64 portable
+          benno111-engene-windows-installer|Windows x64 installer
+          benno111-engene-linux|Linux portable
+          benno111-engene-linux-installer|Linux installer
+          benno111-engene-android|Android debug APK
+          benno111-engene-ios|iOS unsigned IPA
+          dorfplatformer-level-pack|Campaign level pack
+          dorfplatformer-world-pack|World pack
+          PACKAGES
+            echo
+            echo 'Sign in to GitHub to download artifacts. Extract the outer ZIP before using the enclosed installer, APK, IPA or tar.gz.'
+            echo 'The iOS IPA is unsigned and must be signed for installation. Artifacts expire according to repository retention settings.'
+          } >> "$GITHUB_STEP_SUMMARY"
