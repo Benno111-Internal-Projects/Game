@@ -109,6 +109,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y xorg-dev libgl1-mesa-dev libasound2-dev pkg-config libcurl4-openssl-dev
 
+      - name: Check responsive editor layout
+        if: matrix.platform == 'linux'
+        run: |
+          if [[ -f tests/world_editor_layout_test.c ]]; then
+            cc -std=c99 -Wall -Wextra -Werror tests/world_editor_layout_test.c -o /tmp/world-editor-layout-test
+            /tmp/world-editor-layout-test
+          fi
+
       - name: Build Linux
         if: matrix.platform == 'linux'
         run: |
