@@ -196,6 +196,17 @@ jobs:
             tar -czf ../benno111-engene-linux.tar.gz benno111-engene assets shaders "${libraries[@]}"
           )
 
+      - name: Set up .NET for WinUI installer
+        if: matrix.platform == 'windows'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore WinUI installer dependencies
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: dotnet restore installer/winui/DorfSetup.csproj -r win-x64 -p:Platform=x64
+
       - name: Build Windows
         if: matrix.platform == 'windows'
         run: |
@@ -243,12 +254,6 @@ jobs:
           python3 -m py_compile linux-setup/setup.py
           tar -czf benno111-engene-linux-installer.tar.gz -C linux-setup .
 
-      - name: Set up .NET for WinUI installer
-        if: matrix.platform == 'windows'
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.0.x'
-
       - name: Package and test code-only Windows installer
         if: matrix.platform == 'windows'
         shell: pwsh
@@ -293,7 +298,7 @@ jobs:
             Start-Sleep -Milliseconds 100
           }
           if (Test-Path $installed) { throw 'Uninstall worker did not remove the installation.' }
-          dotnet publish installer/winui/DorfSetup.csproj -c Release -r win-x64 -p:Platform=x64 -o windows-setup
+          dotnet publish installer/winui/DorfSetup.csproj -c Release -r win-x64 -p:Platform=x64 --no-restore -o windows-setup
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item $setup windows-setup/setup-engine.exe
           Copy-Item LICENSE windows-setup/LICENSE
