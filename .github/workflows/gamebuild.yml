@@ -234,7 +234,9 @@ jobs:
           python3 installer/pack.py installer-build/dorf-installer-stub build benno111-engene-linux-setup.run
           python3 tests/test_startup_asset_pack.py
           python3 tests/test_startup_import.py build/benno111-engene build/game/build_info.h
+          python3 tests/test_compact_textures.py
           python3 tools/startup_asset_pack.py --asset-root build/assets --shaders build/shaders --build-info build/game/build_info.h --output benno111-engene-linux-assets.dorfassets
+          python3 tools/startup_asset_pack.py --asset-root build/assets --shaders build/shaders --build-info build/game/build_info.h --1080p --output benno111-engene-linux-assets-1080p.dorfassets
           ./benno111-engene-linux-setup.run --verify
           export HOME="$RUNNER_TEMP/native-linux-installer-test"
           export DORF_INSTALLER_TEST=1
@@ -273,7 +275,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_startup_import.py ./build/Release/benno111-engene-cli.exe ./build/game/build_info.h
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_compact_textures.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tools/startup_asset_pack.py --asset-root ./build/Release/assets --shaders ./build/Release/shaders --build-info ./build/game/build_info.h --output $assets
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/startup_asset_pack.py --asset-root ./build/Release/assets --shaders ./build/Release/shaders --build-info ./build/game/build_info.h --1080p --output benno111-engene-windows-assets-1080p.dorfassets
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $setup --verify
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -303,7 +309,10 @@ jobs:
           Copy-Item $setup windows-setup/setup-engine.exe
           Copy-Item LICENSE windows-setup/LICENSE
           if (-not (Test-Path windows-setup/DorfSetup.exe)) { throw 'Missing WinUI frontend.' }
-          Compress-Archive -Path windows-setup/* -DestinationPath benno111-engene-windows-installer.zip -Force
+          python installer/pack_sfx.py ./installer-build/Release/dorf-sfx-stub.exe windows-setup benno111-engene-windows-installer.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $check = Start-Process -FilePath ./benno111-engene-windows-installer.exe -ArgumentList '--verify' -Wait -PassThru
+          if ($check.ExitCode -ne 0) { throw 'Self-extracting installer archive verification failed.' }
 
       - name: Set up Java
         if: matrix.platform == 'android'
@@ -347,6 +356,13 @@ jobs:
             --asset-root android/build/generated/asset-manifest \
             --shaders game/shaders/es --build-info "$header" \
             --output benno111-engene-android-assets.dorfassets
+          python3 tests/test_compact_textures.py
+          python3 tools/startup_asset_pack.py \
+            --asset-root android/build/generated/staged-assets \
+            --asset-root android/build/generated/model-assets \
+            --asset-root android/build/generated/asset-manifest \
+            --shaders game/shaders/es --build-info "$header" \
+            --1080p --output benno111-engene-android-assets-1080p.dorfassets
 
       - name: Identify iOS toolchain
         if: matrix.platform == 'ios'
@@ -423,6 +439,9 @@ jobs:
           test ! -e "$app/shaders"
           python3 tests/test_startup_asset_pack.py
           test -f build/benno111-engene-ios-assets.dorfassets
+          python3 tests/test_compact_textures.py
+          test -f build/benno111-engene-ios-assets-1080p.dorfassets
+          cp build/benno111-engene-ios-assets-1080p.dorfassets .
           mkdir -p ios-package/Payload
           cp -R "$app" ios-package/Payload/
           (cd ios-package && zip -qry ../benno111-engene-ios.ipa Payload)
@@ -491,7 +510,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: benno111-engene-windows-installer
-          path: .deps/game-main/benno111-engene-windows-installer.zip
+          path: .deps/game-main/benno111-engene-windows-installer.exe
           if-no-files-found: error
 
       - name: Upload separate Windows assets
@@ -537,6 +556,14 @@ jobs:
         with:
           name: benno111-engene-ios-assets
           path: .deps/game-main/build/benno111-engene-ios-assets.dorfassets
+          if-no-files-found: error
+
+      - name: Upload 1080p asset variant
+        id: compact-assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: benno111-engene-${{ matrix.platform }}-assets-1080p
+          path: .deps/game-main/benno111-engene-${{ matrix.platform }}-assets-1080p.dorfassets
           if-no-files-found: error
 
       - name: Download previous portable build for patch
@@ -620,6 +647,7 @@ jobs:
           LINUX_ASSETS: ${{ steps.linux-assets.outputs.artifact-url }}
           ANDROID_ASSETS: ${{ steps.android-assets.outputs.artifact-url }}
           IOS_ASSETS: ${{ steps.ios-assets.outputs.artifact-url }}
+          COMPACT_ASSETS: ${{ steps.compact-assets.outputs.artifact-url }}
           ANDROID_APK: ${{ steps.android-apk.outputs.artifact-url }}
           IOS_IPA: ${{ steps.ios-ipa.outputs.artifact-url }}
         run: |
@@ -670,11 +698,12 @@ jobs:
                 package 'Separate assets and shaders' "$IOS_ASSETS"
                 ;;
             esac
+            package '1080p asset pack (smaller download)' "$COMPACT_ASSETS"
             if [[ -n "$PORTABLE_PATCH" ]]; then package 'Portable upgrade patch' "$PORTABLE_PATCH"; fi
             echo
             echo 'Sign in to GitHub to download artifacts. Extract the outer ZIP first. Artifacts expire according to repository retention settings.'
             if [[ "$PLATFORM" == windows ]]; then
-              echo 'Extract the inner Windows installer ZIP and launch DorfSetup.exe. The installer contains no game assets or shaders.'
+              echo 'Extract the outer GitHub artifact ZIP and run benno111-engene-windows-installer.exe. It extracts the WinUI runtime and starts setup automatically. No game assets or shaders are included.'
             fi
             echo 'Extract the outer asset artifact ZIP and choose the matching .dorfassets file in the game startup screen. See game-main/docs/startup-assets.md.'
             if [[ "$PLATFORM" == ios ]]; then
