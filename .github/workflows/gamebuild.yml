@@ -113,6 +113,7 @@ jobs:
         run: |
           if [[ -f tests/test_maze_textures.py ]]; then python tests/test_maze_textures.py; fi
           if [[ -f tests/test_build_patch.py ]]; then python tests/test_build_patch.py; fi
+          if [[ -f tests/test_asset_store.py ]]; then python tests/test_asset_store.py; fi
 
       - name: Install Linux build dependencies
         if: matrix.platform == 'linux'
@@ -483,6 +484,12 @@ jobs:
           printf 'Platform: %s-x64\nBase run: %s\nTarget run: %s\n' "$PLATFORM" "$BASE_RUN" "$GITHUB_RUN_ID" > patch-output/build-info.txt
           cp "$tool" patch-output/
           cp .deps/game-main/docs/build-patches.md patch-output/
+          if [[ -f "$old/assets/asset-import.manifest" && -f "$new/assets/asset-import.manifest" && -f .deps/game-main/tools/asset_store_patch.py ]]; then
+            asset_tool=.deps/game-main/tools/asset_store_patch.py
+            asset_sha=$(python "$asset_tool" create "$old/assets" "$new/assets" patch-output/assets.dorfpatch --platform "$PLATFORM-x64")
+            printf '%s  assets.dorfpatch\n' "$asset_sha" >> patch-output/SHA256SUMS
+            cp "$asset_tool" .deps/game-main/tools/asset_manifest.py patch-output/
+          fi
 
       - name: Upload portable build patch
         id: portable-patch
