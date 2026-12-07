@@ -221,7 +221,9 @@ jobs:
           cmake --build installer-build --parallel
           ctest --test-dir installer-build --output-on-failure
           python3 installer/pack.py installer-build/dorf-installer-stub build benno111-engene-linux-setup.run
-          python3 installer/pack_assets.py build benno111-engene-linux-assets.zip
+          python3 tests/test_startup_asset_pack.py
+          python3 tests/test_startup_import.py build/benno111-engene build/game/build_info.h
+          python3 tools/startup_asset_pack.py --asset-root build/assets --shaders build/shaders --build-info build/game/build_info.h --output benno111-engene-linux-assets.dorfassets
           ./benno111-engene-linux-setup.run --verify
           export HOME="$RUNNER_TEMP/native-linux-installer-test"
           export DORF_INSTALLER_TEST=1
@@ -248,10 +250,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $stub = './installer-build/Release/dorf-installer-stub.exe'
           $setup = './benno111-engene-windows-setup.exe'
-          $assets = './benno111-engene-windows-assets.zip'
+          $assets = './benno111-engene-windows-assets.dorfassets'
           python installer/pack.py $stub ./build/Release $setup
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python installer/pack_assets.py ./build/Release $assets
+          python tests/test_startup_asset_pack.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_startup_import.py ./build/Release/benno111-engene-cli.exe ./build/game/build_info.h
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/startup_asset_pack.py --asset-root ./build/Release/assets --shaders ./build/Release/shaders --build-info ./build/game/build_info.h --output $assets
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $setup --verify
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -312,13 +318,13 @@ jobs:
           fi
           header="$(find android/.cxx -type f -path '*/arm64-v8a/game/build_info.h' -print -quit)"
           test -n "$header"
-          python3 tests/test_mobile_asset_pack.py
-          python3 tools/mobile_asset_pack.py \
+          python3 tests/test_startup_asset_pack.py
+          python3 tools/startup_asset_pack.py \
             --asset-root android/build/generated/staged-assets \
             --asset-root android/build/generated/model-assets \
             --asset-root android/build/generated/asset-manifest \
             --shaders game/shaders/es --build-info "$header" \
-            --output benno111-engene-android-assets.zip
+            --output benno111-engene-android-assets.dorfassets
 
       - name: Identify iOS toolchain
         if: matrix.platform == 'ios'
@@ -393,8 +399,8 @@ jobs:
           test -n "$app"
           test ! -e "$app/assets"
           test ! -e "$app/shaders"
-          python3 tests/test_mobile_asset_pack.py
-          test -f build/benno111-engene-ios-assets.zip
+          python3 tests/test_startup_asset_pack.py
+          test -f build/benno111-engene-ios-assets.dorfassets
           mkdir -p ios-package/Payload
           cp -R "$app" ios-package/Payload/
           (cd ios-package && zip -qry ../benno111-engene-ios.ipa Payload)
@@ -454,7 +460,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: benno111-engene-linux-assets
-          path: .deps/game-main/benno111-engene-linux-assets.zip
+          path: .deps/game-main/benno111-engene-linux-assets.dorfassets
           if-no-files-found: error
 
       - name: Upload Windows installer
@@ -474,7 +480,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: benno111-engene-windows-assets
-          path: .deps/game-main/benno111-engene-windows-assets.zip
+          path: .deps/game-main/benno111-engene-windows-assets.dorfassets
           if-no-files-found: error
 
       - name: Upload Android APK
@@ -492,7 +498,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: benno111-engene-android-assets
-          path: .deps/game-main/benno111-engene-android-assets.zip
+          path: .deps/game-main/benno111-engene-android-assets.dorfassets
           if-no-files-found: error
 
       - name: Upload iOS IPA
@@ -510,7 +516,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: benno111-engene-ios-assets
-          path: .deps/game-main/build/benno111-engene-ios-assets.zip
+          path: .deps/game-main/build/benno111-engene-ios-assets.dorfassets
           if-no-files-found: error
 
       - name: Download previous portable build for patch
@@ -648,9 +654,9 @@ jobs:
             echo
             echo 'Sign in to GitHub to download artifacts. Extract the outer ZIP first. Artifacts expire according to repository retention settings.'
             if [[ "$PLATFORM" == windows ]]; then
-              echo 'After installing the game, extract the matching inner assets ZIP into %LOCALAPPDATA%/Programs/Dorfplatformer10. The installer contains no game assets or shaders.'
+              echo 'The installer contains no game assets or shaders.'
             fi
-            echo 'See game-main/docs/separate-assets.md for matching content installation instructions.'
+            echo 'Extract the outer asset artifact ZIP and choose the matching .dorfassets file in the game startup screen. See game-main/docs/startup-assets.md.'
             if [[ "$PLATFORM" == ios ]]; then
               echo 'The unsigned IPA requires signing before installation.'
             fi
