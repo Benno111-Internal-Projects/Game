@@ -474,15 +474,15 @@ jobs:
             old=.patch-old-unpacked
             new=.patch-new-unpacked
           fi
-          mkdir .patch-out
+          mkdir patch-output
           tool=.deps/game-main/tools/build_patch.py
-          patch=.patch-out/upgrade.dorfpatch
+          patch=patch-output/upgrade.dorfpatch
           sha=$(python "$tool" create "$old" "$new" "$patch" --platform "$PLATFORM-x64" --from-version "$BASE_RUN" --to-version "$GITHUB_RUN_ID")
           python "$tool" apply "$old" "$patch" .patch-verified --platform "$PLATFORM-x64" --from-version "$BASE_RUN" --sha256 "$sha"
-          printf '%s  upgrade.dorfpatch\n' "$sha" > .patch-out/SHA256SUMS
-          printf 'Platform: %s-x64\nBase run: %s\nTarget run: %s\n' "$PLATFORM" "$BASE_RUN" "$GITHUB_RUN_ID" > .patch-out/build-info.txt
-          cp "$tool" .patch-out/
-          cp .deps/game-main/docs/build-patches.md .patch-out/
+          printf '%s  upgrade.dorfpatch\n' "$sha" > patch-output/SHA256SUMS
+          printf 'Platform: %s-x64\nBase run: %s\nTarget run: %s\n' "$PLATFORM" "$BASE_RUN" "$GITHUB_RUN_ID" > patch-output/build-info.txt
+          cp "$tool" patch-output/
+          cp .deps/game-main/docs/build-patches.md patch-output/
 
       - name: Upload portable build patch
         id: portable-patch
@@ -490,7 +490,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: benno111-engene-${{ matrix.platform }}-patch-from-${{ inputs.base_run_id }}
-          path: .patch-out/
+          path: patch-output/
           if-no-files-found: error
 
       # Each matrix job publishes its own Markdown immediately after its uploads.
