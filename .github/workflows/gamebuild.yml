@@ -236,7 +236,18 @@ jobs:
           "$installed/benno111-engene" --help
           "$installed/Uninstall" --yes --uninstall
           test ! -e "$installed"
-          tar -czf benno111-engene-linux-installer.tar.gz benno111-engene-linux-setup.run LICENSE
+          mkdir -p linux-setup
+          cp benno111-engene-linux-setup.run linux-setup/setup-engine
+          cp installer/linux/Setup installer/linux/setup.py LICENSE linux-setup/
+          chmod +x linux-setup/Setup linux-setup/setup-engine
+          python3 -m py_compile linux-setup/setup.py
+          tar -czf benno111-engene-linux-installer.tar.gz -C linux-setup .
+
+      - name: Set up .NET for WinUI installer
+        if: matrix.platform == 'windows'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
 
       - name: Package and test code-only Windows installer
         if: matrix.platform == 'windows'
@@ -282,6 +293,12 @@ jobs:
             Start-Sleep -Milliseconds 100
           }
           if (Test-Path $installed) { throw 'Uninstall worker did not remove the installation.' }
+          dotnet publish installer/winui/DorfSetup.csproj -c Release -r win-x64 -p:Platform=x64 -o windows-setup
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item $setup windows-setup/setup-engine.exe
+          Copy-Item LICENSE windows-setup/LICENSE
+          if (-not (Test-Path windows-setup/DorfSetup.exe)) { throw 'Missing WinUI frontend.' }
+          Compress-Archive -Path windows-setup/* -DestinationPath benno111-engene-windows-installer.zip -Force
 
       - name: Set up Java
         if: matrix.platform == 'android'
@@ -469,9 +486,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: benno111-engene-windows-installer
-          path: |
-            .deps/game-main/benno111-engene-windows-setup.exe
-            .deps/game-main/LICENSE
+          path: .deps/game-main/benno111-engene-windows-installer.zip
           if-no-files-found: error
 
       - name: Upload separate Windows assets
@@ -654,7 +669,7 @@ jobs:
             echo
             echo 'Sign in to GitHub to download artifacts. Extract the outer ZIP first. Artifacts expire according to repository retention settings.'
             if [[ "$PLATFORM" == windows ]]; then
-              echo 'The installer contains no game assets or shaders.'
+              echo 'Extract the inner Windows installer ZIP and launch DorfSetup.exe. The installer contains no game assets or shaders.'
             fi
             echo 'Extract the outer asset artifact ZIP and choose the matching .dorfassets file in the game startup screen. See game-main/docs/startup-assets.md.'
             if [[ "$PLATFORM" == ios ]]; then
