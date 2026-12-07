@@ -225,33 +225,41 @@ jobs:
           test ! -e "$XDG_DATA_HOME/benno111-engene"
           tar -czf benno111-engene-linux-installer.tar.gz benno111-engene-linux-setup.run
 
-      - name: Package and test Windows installer
+      - name: Package and test code-only Windows installer
         if: matrix.platform == 'windows'
         shell: pwsh
         run: |
-          $makensis = Join-Path ${env:ProgramFiles(x86)} 'NSIS\makensis.exe'
-          if (-not (Test-Path $makensis)) {
-            choco install nsis --yes --no-progress
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          }
-          $root = (Get-Location).Path
-          $setup = Join-Path $root 'benno111-engene-windows-setup.exe'
-          & $makensis "/DBUILD_DIR=$root\build\Release" "/DPROJECT_DIR=$root" "/DOUTPUT_FILE=$setup" installers/windows.nsi
+          cmake -S installer -B installer-build -A x64
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $installed = Join-Path $env:LOCALAPPDATA 'benno111-engene'
-          $install = Start-Process -FilePath $setup -ArgumentList '/S' -Wait -PassThru
+          cmake --build installer-build --config Release --parallel
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ctest --test-dir installer-build -C Release --output-on-failure
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $stub = './installer-build/Release/dorf-installer-stub.exe'
+          $setup = './benno111-engene-windows-setup.exe'
+          $assets = './benno111-engene-windows-assets.zip'
+          python installer/pack.py $stub ./build/Release $setup
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python installer/pack_assets.py ./build/Release $assets
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $setup --verify
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'native-windows-setup-test'
+          $env:DORF_INSTALLER_TEST = '1'
+          $installed = Join-Path $env:LOCALAPPDATA 'Programs/Dorfplatformer10'
+          $install = Start-Process -FilePath $setup -ArgumentList '--yes' -Wait -PassThru
           if ($install.ExitCode -ne 0) { throw "Setup failed: $($install.ExitCode)" }
-          $cliName = if (Test-Path './build/Release/benno111-engene-cli.exe') {
-            'benno111-engene-cli.exe'
-          } else {
-            'benno111-engene.exe'
+          $unexpected = @(Get-ChildItem -LiteralPath $installed -Force | Where-Object {
+            $_.PSIsContainer -or ($_.Name -notin @('benno111-engene.exe','benno111-engene-cli.exe','Uninstall.exe','.dorf-install-v1') -and $_.Extension -ne '.dll')
+          })
+          if ($unexpected.Count -ne 0) { throw "Installer contains unexpected content: $unexpected" }
+          foreach ($file in @('benno111-engene.exe','benno111-engene-cli.exe','benno111-engine.dll','raylib.dll')) {
+            if (-not (Test-Path (Join-Path $installed $file) -PathType Leaf)) { throw "Missing runtime file: $file" }
+            if ((Get-FileHash (Join-Path './build/Release' $file)).Hash -ne (Get-FileHash (Join-Path $installed $file)).Hash) { throw "Installed file differs: $file" }
           }
-          & (Join-Path $installed $cliName) --help
+          & (Join-Path $installed 'benno111-engene-cli.exe') --help
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ((Get-FileHash LICENSE).Hash -ne (Get-FileHash (Join-Path $installed 'LICENSE')).Hash) {
-            throw 'The installed license differs from the repository license.'
-          }
-          $uninstall = Start-Process -FilePath (Join-Path $installed 'uninstall.exe') -ArgumentList '/S' -Wait -PassThru
+          $uninstall = Start-Process -FilePath (Join-Path $installed 'Uninstall.exe') -ArgumentList '--yes','--uninstall' -Wait -PassThru
           if ($uninstall.ExitCode -ne 0 -or (Test-Path $installed)) { throw 'Uninstall failed.' }
 
       - name: Set up Java
@@ -429,7 +437,18 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: benno111-engene-windows-installer
-          path: .deps/game-main/benno111-engene-windows-setup.exe
+          path: |
+            .deps/game-main/benno111-engene-windows-setup.exe
+            .deps/game-main/LICENSE
+          if-no-files-found: error
+
+      - name: Upload separate Windows assets
+        id: windows-assets
+        if: matrix.platform == 'windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: benno111-engene-windows-assets
+          path: .deps/game-main/benno111-engene-windows-assets.zip
           if-no-files-found: error
 
       - name: Upload Android APK
@@ -527,6 +546,7 @@ jobs:
           WINDOWS_BUILD: ${{ steps.windows-build.outputs.artifact-url }}
           LINUX_INSTALLER: ${{ steps.linux-installer.outputs.artifact-url }}
           WINDOWS_INSTALLER: ${{ steps.windows-installer.outputs.artifact-url }}
+          WINDOWS_ASSETS: ${{ steps.windows-assets.outputs.artifact-url }}
           ANDROID_APK: ${{ steps.android-apk.outputs.artifact-url }}
           IOS_IPA: ${{ steps.ios-ipa.outputs.artifact-url }}
         run: |
@@ -558,7 +578,8 @@ jobs:
             case "$PLATFORM" in
               windows)
                 package 'Portable build' "$WINDOWS_BUILD"
-                package 'Installer' "$WINDOWS_INSTALLER"
+                package 'Code-only installer' "$WINDOWS_INSTALLER"
+                package 'Separate assets and shaders' "$WINDOWS_ASSETS"
                 ;;
               linux)
                 package 'Portable build' "$LINUX_BUILD"
@@ -576,6 +597,9 @@ jobs:
             if [[ -n "$PORTABLE_PATCH" ]]; then package 'Portable upgrade patch' "$PORTABLE_PATCH"; fi
             echo
             echo 'Sign in to GitHub to download artifacts. Extract the outer ZIP first. Artifacts expire according to repository retention settings.'
+            if [[ "$PLATFORM" == windows ]]; then
+              echo 'After installing the game, extract the matching inner assets ZIP into %LOCALAPPDATA%/Programs/Dorfplatformer10. The installer contains no game assets or shaders.'
+            fi
             if [[ "$PLATFORM" == ios ]]; then
               echo 'The unsigned IPA requires signing before installation.'
             fi
