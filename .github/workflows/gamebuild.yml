@@ -260,7 +260,11 @@ jobs:
           & (Join-Path $installed 'benno111-engene-cli.exe') --help
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $uninstall = Start-Process -FilePath (Join-Path $installed 'Uninstall.exe') -ArgumentList '--yes','--uninstall' -Wait -PassThru
-          if ($uninstall.ExitCode -ne 0 -or (Test-Path $installed)) { throw 'Uninstall failed.' }
+          if ($uninstall.ExitCode -ne 0) { throw 'Uninstall failed.' }
+          for ($i = 0; $i -lt 100 -and (Test-Path $installed); $i++) {
+            Start-Sleep -Milliseconds 100
+          }
+          if (Test-Path $installed) { throw 'Uninstall worker did not remove the installation.' }
 
       - name: Set up Java
         if: matrix.platform == 'android'
