@@ -213,17 +213,28 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $cli --check-worlds
 
-      - name: Package and test Linux installer
+      - name: Package and test code-only Linux installer
         if: matrix.platform == 'linux'
         run: |
-          bash installers/build-linux.sh build benno111-engene-linux-setup.run
-          export XDG_DATA_HOME="$RUNNER_TEMP/benno111-installer-test"
+          set -euo pipefail
+          cmake -S installer -B installer-build -DCMAKE_BUILD_TYPE=Release
+          cmake --build installer-build --parallel
+          ctest --test-dir installer-build --output-on-failure
+          python3 installer/pack.py installer-build/dorf-installer-stub build benno111-engene-linux-setup.run
+          python3 installer/pack_assets.py build benno111-engene-linux-assets.zip
+          ./benno111-engene-linux-setup.run --verify
+          export HOME="$RUNNER_TEMP/native-linux-installer-test"
+          export DORF_INSTALLER_TEST=1
+          mkdir -p "$HOME"
           ./benno111-engene-linux-setup.run --yes
-          "$XDG_DATA_HOME/benno111-engene/benno111-engene" --help
-          cmp LICENSE "$XDG_DATA_HOME/benno111-engene/LICENSE"
-          "$XDG_DATA_HOME/benno111-engene/uninstall" --yes
-          test ! -e "$XDG_DATA_HOME/benno111-engene"
-          tar -czf benno111-engene-linux-installer.tar.gz benno111-engene-linux-setup.run
+          installed="$HOME/.local/opt/Dorfplatformer10"
+          test ! -e "$installed/assets"
+          test ! -e "$installed/shaders"
+          test -x "$installed/benno111-engene"
+          "$installed/benno111-engene" --help
+          "$installed/Uninstall" --yes --uninstall
+          test ! -e "$installed"
+          tar -czf benno111-engene-linux-installer.tar.gz benno111-engene-linux-setup.run LICENSE
 
       - name: Package and test code-only Windows installer
         if: matrix.platform == 'windows'
@@ -289,28 +300,25 @@ jobs:
         if: matrix.platform == 'android'
         run: |
           sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
-          gradle -p android assembleDebug
+          gradle -p android assembleDebug prepareExternalAssets
           shopt -s nullglob
           apks=(android/build/outputs/apk/debug/*.apk)
           test "${#apks[@]}" -eq 1
           unzip -Z1 "${apks[0]}" > apk-files.txt
           grep -Fx 'lib/arm64-v8a/libbenno111_engene.so' apk-files.txt
-          grep -Fx 'assets/model.vert' apk-files.txt
-          grep -Fx 'assets/sample.obj' apk-files.txt
-          # The soundtrack was renamed; validate the assets used by the current game.
-          soundtrack=starter-ambient.ogg
-          if [[ -f game/assets/garden-rain.ogg ]]; then soundtrack=garden-rain.ogg; fi
-          for asset in "$soundtrack" maze-servers.txt water_surface.vert water_surface.frag water_underwater.frag; do
-            if [[ "$asset" != "$soundtrack" && ! -f "game/assets/$asset" && ! -f "game/shaders/es/$asset" ]]; then continue; fi
-            if ! grep -Fx "assets/$asset" apk-files.txt; then
-              echo "::error::APK is missing assets/$asset"
-              exit 1
-            fi
-          done
-          for level in 01 02 03 04 05 06 07; do
-            grep -Fx "assets/levels/$level.level" apk-files.txt
-            grep -Fx "assets/worlds/$level.world" apk-files.txt
-          done
+          if grep -E '^assets/(asset-import\.manifest|sample\.obj|worlds/|levels/|terrain/|avatars/|sfx/|.*\.(vert|frag|glb|obj|ogg|wav|png))' apk-files.txt; then
+            echo "::error::APK contains game content"
+            exit 1
+          fi
+          header="$(find android/.cxx -type f -path '*/arm64-v8a/game/build_info.h' -print -quit)"
+          test -n "$header"
+          python3 tests/test_mobile_asset_pack.py
+          python3 tools/mobile_asset_pack.py \
+            --asset-root android/build/generated/staged-assets \
+            --asset-root android/build/generated/model-assets \
+            --asset-root android/build/generated/asset-manifest \
+            --shaders game/shaders/es --build-info "$header" \
+            --output benno111-engene-android-assets.zip
 
       - name: Identify iOS toolchain
         if: matrix.platform == 'ios'
@@ -382,6 +390,11 @@ jobs:
         if: matrix.platform == 'ios'
         run: |
           app="$(find build -type d -name benno111-engene.app -print -quit)"
+          test -n "$app"
+          test ! -e "$app/assets"
+          test ! -e "$app/shaders"
+          python3 tests/test_mobile_asset_pack.py
+          test -f build/benno111-engene-ios-assets.zip
           mkdir -p ios-package/Payload
           cp -R "$app" ios-package/Payload/
           (cd ios-package && zip -qry ../benno111-engene-ios.ipa Payload)
@@ -435,6 +448,15 @@ jobs:
           path: .deps/game-main/benno111-engene-linux-installer.tar.gz
           if-no-files-found: error
 
+      - name: Upload separate Linux assets
+        id: linux-assets
+        if: matrix.platform == 'linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: benno111-engene-linux-assets
+          path: .deps/game-main/benno111-engene-linux-assets.zip
+          if-no-files-found: error
+
       - name: Upload Windows installer
         id: windows-installer
         if: matrix.platform == 'windows'
@@ -464,6 +486,15 @@ jobs:
           path: .deps/game-main/android/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
+      - name: Upload separate Android assets
+        id: android-assets
+        if: matrix.platform == 'android'
+        uses: actions/upload-artifact@v4
+        with:
+          name: benno111-engene-android-assets
+          path: .deps/game-main/benno111-engene-android-assets.zip
+          if-no-files-found: error
+
       - name: Upload iOS IPA
         id: ios-ipa
         if: matrix.platform == 'ios'
@@ -471,6 +502,15 @@ jobs:
         with:
           name: benno111-engene-ios
           path: .deps/game-main/benno111-engene-ios.ipa
+          if-no-files-found: error
+
+      - name: Upload separate iOS assets
+        id: ios-assets
+        if: matrix.platform == 'ios'
+        uses: actions/upload-artifact@v4
+        with:
+          name: benno111-engene-ios-assets
+          path: .deps/game-main/build/benno111-engene-ios-assets.zip
           if-no-files-found: error
 
       - name: Download previous portable build for patch
@@ -551,6 +591,9 @@ jobs:
           LINUX_INSTALLER: ${{ steps.linux-installer.outputs.artifact-url }}
           WINDOWS_INSTALLER: ${{ steps.windows-installer.outputs.artifact-url }}
           WINDOWS_ASSETS: ${{ steps.windows-assets.outputs.artifact-url }}
+          LINUX_ASSETS: ${{ steps.linux-assets.outputs.artifact-url }}
+          ANDROID_ASSETS: ${{ steps.android-assets.outputs.artifact-url }}
+          IOS_ASSETS: ${{ steps.ios-assets.outputs.artifact-url }}
           ANDROID_APK: ${{ steps.android-apk.outputs.artifact-url }}
           IOS_IPA: ${{ steps.ios-ipa.outputs.artifact-url }}
         run: |
@@ -587,15 +630,18 @@ jobs:
                 ;;
               linux)
                 package 'Portable build' "$LINUX_BUILD"
-                package 'Installer' "$LINUX_INSTALLER"
+                package 'Code-only installer' "$LINUX_INSTALLER"
+                package 'Separate assets and shaders' "$LINUX_ASSETS"
                 package 'Campaign level pack' "$LEVEL_PACK"
                 package 'World pack' "$WORLD_PACK"
                 ;;
               android)
-                package 'Debug APK' "$ANDROID_APK"
+                package 'Code-only debug APK' "$ANDROID_APK"
+                package 'Separate assets and shaders' "$ANDROID_ASSETS"
                 ;;
               ios)
-                package 'Unsigned IPA' "$IOS_IPA"
+                package 'Code-only unsigned IPA' "$IOS_IPA"
+                package 'Separate assets and shaders' "$IOS_ASSETS"
                 ;;
             esac
             if [[ -n "$PORTABLE_PATCH" ]]; then package 'Portable upgrade patch' "$PORTABLE_PATCH"; fi
@@ -604,6 +650,7 @@ jobs:
             if [[ "$PLATFORM" == windows ]]; then
               echo 'After installing the game, extract the matching inner assets ZIP into %LOCALAPPDATA%/Programs/Dorfplatformer10. The installer contains no game assets or shaders.'
             fi
+            echo 'See game-main/docs/separate-assets.md for matching content installation instructions.'
             if [[ "$PLATFORM" == ios ]]; then
               echo 'The unsigned IPA requires signing before installation.'
             fi
