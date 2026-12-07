@@ -179,7 +179,9 @@ jobs:
             export XDG_DATA_HOME="$(mktemp -d)"
             ./build/benno111-engene --import-assets
             ./build/benno111-engene --import-assets
-            python -c 'import sys; from pathlib import Path; sys.path.insert(0,"tools"); from asset_manifest import verify; import os; root=Path(os.environ["XDG_DATA_HOME"])/"benno111-engene"/"asset-store"; seeds=list(root.iterdir()); assert len(seeds)==1; assert verify(seeds[0]/seeds[0].name)==seeds[0].name'
+            python -c 'import sys; from pathlib import Path; sys.path.insert(0,"tools"); from asset_manifest import verify; import os; root=Path(os.environ["XDG_DATA_HOME"])/"benno111-engene"/"asset-store"; builds=list(root.iterdir()); assert len(builds)==1; seeds=list(builds[0].iterdir()); assert len(seeds)==1; assert verify(seeds[0]/seeds[0].name)==seeds[0].name; builds[0].rename(root/("0"*64))'
+            ./build/benno111-engene --import-assets
+            python -c 'import sys; from pathlib import Path; sys.path.insert(0,"tools"); from asset_manifest import verify; import os; root=Path(os.environ["XDG_DATA_HOME"])/"benno111-engene"/"asset-store"; assert len(list(root.iterdir()))==2; builds=[p for p in root.iterdir() if p.name!="0"*64]; seeds=list(builds[0].iterdir()); assert len(seeds)==1; assert verify(seeds[0]/seeds[0].name)==seeds[0].name'
             rm -rf "$XDG_DATA_HOME"
             unset XDG_DATA_HOME
           fi
