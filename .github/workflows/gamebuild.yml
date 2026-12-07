@@ -11,9 +11,14 @@ on:
       framework_ref:
         description: Benno111Engene branch, tag, or full 40-character commit SHA
         default: refs/heads/main
+      base_run_id:
+        description: Optional previous Game build run ID for portable desktop upgrade patches
+        required: false
+        type: string
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   sources:
@@ -102,6 +107,12 @@ jobs:
       - name: Install asset build dependencies
         if: hashFiles('.deps/game-main/tools/requirements.txt') != ''
         run: python -m pip install -r tools/requirements.txt
+
+      - name: Test maze texture and patch pipelines
+        if: matrix.platform == 'linux'
+        run: |
+          if [[ -f tests/test_maze_textures.py ]]; then python tests/test_maze_textures.py; fi
+          if [[ -f tests/test_build_patch.py ]]; then python tests/test_build_patch.py; fi
 
       - name: Install Linux build dependencies
         if: matrix.platform == 'linux'
@@ -428,6 +439,60 @@ jobs:
           path: .deps/game-main/benno111-engene-ios.ipa
           if-no-files-found: error
 
+      - name: Download previous portable build for patch
+        if: ${{ inputs.base_run_id != '' && (matrix.platform == 'linux' || matrix.platform == 'windows') }}
+        uses: actions/download-artifact@v4
+        with:
+          name: benno111-engene-${{ matrix.platform }}
+          path: .patch-base
+          run-id: ${{ inputs.base_run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Download current portable build for patch
+        if: ${{ inputs.base_run_id != '' && (matrix.platform == 'linux' || matrix.platform == 'windows') }}
+        uses: actions/download-artifact@v4
+        with:
+          name: benno111-engene-${{ matrix.platform }}
+          path: .patch-current
+
+      - name: Create and verify portable upgrade patch
+        if: ${{ inputs.base_run_id != '' && (matrix.platform == 'linux' || matrix.platform == 'windows') }}
+        shell: bash
+        working-directory: ${{ github.workspace }}
+        env:
+          BASE_RUN: ${{ inputs.base_run_id }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_RUN" =~ ^[0-9]+$ && "$BASE_RUN" != "$GITHUB_RUN_ID" ]]
+          old=.patch-base
+          new=.patch-current
+          if [[ "$PLATFORM" == linux ]]; then
+            mkdir .patch-old-unpacked .patch-new-unpacked
+            tar -xzf "$old/benno111-engene-linux.tar.gz" -C .patch-old-unpacked
+            tar -xzf "$new/benno111-engene-linux.tar.gz" -C .patch-new-unpacked
+            old=.patch-old-unpacked
+            new=.patch-new-unpacked
+          fi
+          mkdir .patch-out
+          tool=.deps/game-main/tools/build_patch.py
+          patch=.patch-out/upgrade.dorfpatch
+          sha=$(python "$tool" create "$old" "$new" "$patch" --platform "$PLATFORM-x64" --from-version "$BASE_RUN" --to-version "$GITHUB_RUN_ID")
+          python "$tool" apply "$old" "$patch" .patch-verified --platform "$PLATFORM-x64" --from-version "$BASE_RUN" --sha256 "$sha"
+          printf '%s  upgrade.dorfpatch\n' "$sha" > .patch-out/SHA256SUMS
+          printf 'Platform: %s-x64\nBase run: %s\nTarget run: %s\n' "$PLATFORM" "$BASE_RUN" "$GITHUB_RUN_ID" > .patch-out/build-info.txt
+          cp "$tool" .patch-out/
+          cp .deps/game-main/docs/build-patches.md .patch-out/
+
+      - name: Upload portable build patch
+        id: portable-patch
+        if: ${{ inputs.base_run_id != '' && (matrix.platform == 'linux' || matrix.platform == 'windows') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: benno111-engene-${{ matrix.platform }}-patch-from-${{ inputs.base_run_id }}
+          path: .patch-out/
+          if-no-files-found: error
+
       # Each matrix job publishes its own Markdown immediately after its uploads.
       - name: Write platform download summary
         if: ${{ always() }}
@@ -438,6 +503,7 @@ jobs:
           BUILD_RESULT: ${{ job.status }}
           GAME_REVISION: ${{ needs.sources.outputs.game }}
           ENGINE_REVISION: ${{ needs.sources.outputs.framework }}
+          PORTABLE_PATCH: ${{ steps.portable-patch.outputs.artifact-url }}
           LINUX_BUILD: ${{ steps.linux-build.outputs.artifact-url }}
           LEVEL_PACK: ${{ steps.level-pack.outputs.artifact-url }}
           WORLD_PACK: ${{ steps.world-pack.outputs.artifact-url }}
@@ -490,6 +556,7 @@ jobs:
                 package 'Unsigned IPA' "$IOS_IPA"
                 ;;
             esac
+            if [[ -n "$PORTABLE_PATCH" ]]; then package 'Portable upgrade patch' "$PORTABLE_PATCH"; fi
             echo
             echo 'Sign in to GitHub to download artifacts. Extract the outer ZIP first. Artifacts expire according to repository retention settings.'
             if [[ "$PLATFORM" == ios ]]; then
