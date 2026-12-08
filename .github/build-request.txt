@@ -1,3 +1,3 @@
-Requested game-main revision: 8abba6a62c85742b30cfdb44e8b7e50f72f5e861
-Reason: iOS recording rendering and HUD regression fixes.
+Requested game-main revision: 955f9525dafccd42e69557c03517245c7e5d3825
+Reason: GLES2 compact texture compatibility fix.
 Game build resolves main on push.
