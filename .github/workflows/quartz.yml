@@ -1,0 +1,79 @@
+name: Project Quartz
+on:
+  workflow_dispatch:
+    inputs:
+      source_path:
+        description: Directory containing the Blender source in game-main
+        required: true
+        default: model-sources/dirk
+permissions:
+  contents: read
+jobs:
+  quartz:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Benno111-Internal-Projects/game-main
+          ref: main
+          token: ${{ secrets.YY }}
+          path: source
+          persist-credentials: false
+      - name: Install converter
+        run: sudo apt-get update && sudo apt-get install -y blender
+      - name: Convert
+        env:
+          SOURCE_PATH: ${{ inputs.source_path }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/quartz"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          root=Path('source').resolve()
+          folder=(root/os.environ['SOURCE_PATH']).resolve()
+          assert folder.is_relative_to(root)
+          models=list(folder.rglob('*.blend'))
+          assert len(models)==1, 'Expected exactly one Blender model'
+          Path(os.environ['RUNNER_TEMP'],'quartz-model-path').write_text(str(models[0]))
+          PY
+          cat > "$RUNNER_TEMP/export.py" <<'PY'
+          import bpy, os
+          from pathlib import Path
+          root=Path(bpy.data.filepath).parent
+          for image in bpy.data.images:
+              if image.source != 'FILE' or image.packed_file:
+                  continue
+              path=Path(bpy.path.abspath(image.filepath))
+              if not path.is_file():
+                  matches=list(root.rglob(path.name))
+                  if len(matches)!=1:
+                      raise RuntimeError('Missing or ambiguous texture')
+                  image.filepath=str(matches[0])
+                  image.reload()
+              image.pack()
+          bpy.ops.export_scene.gltf(filepath=str(Path(os.environ['RUNNER_TEMP'])/'quartz'/'Dirk.glb'), export_format='GLB', export_skins=True, export_animations=True)
+          PY
+          blender -b "$(cat "$RUNNER_TEMP/quartz-model-path")" --python-exit-code 1 --python "$RUNNER_TEMP/export.py"
+      - name: Validate
+        run: |
+          python3 - <<'PY'
+          import os, struct, json
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])/'quartz'/'Dirk.glb'
+          data=p.read_bytes()
+          magic,version,length=struct.unpack_from('<4sII',data)
+          assert magic==b'glTF' and version==2 and length==len(data)
+          n,t=struct.unpack_from('<I4s',data,12)
+          assert t==b'JSON'
+          doc=json.loads(data[20:20+n])
+          assert doc.get('meshes') and doc.get('skins'), 'Missing mesh or rig'
+          PY
+      - name: Publish privately
+        env:
+          GH_TOKEN: ${{ secrets.GAME_RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          repo=Benno111-Internal-Projects/game-main
+          test "$(gh repo view "$repo" --json visibility --jq .visibility)" = PRIVATE
+          gh release create "quartz-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$RUNNER_TEMP/quartz/Dirk.glb" --repo "$repo" --target main --prerelease --title "Project Quartz ${GITHUB_RUN_ID}" --notes 'Base model: Young Warrior by Girush (CC0). Initial conversion; game rig compatibility not yet verified.'
