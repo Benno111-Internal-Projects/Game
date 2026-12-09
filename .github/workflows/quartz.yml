@@ -20,7 +20,28 @@ jobs:
           path: source
           persist-credentials: false
       - name: Install converter
-        run: sudo apt-get update && sudo apt-get install -y blender
+        run: sudo apt-get update && sudo apt-get install -y blender p7zip-full
+      - name: Fetch official Girush model
+        env:
+          SOURCE_PATH: ${{ inputs.source_path }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          root = Path('source').resolve()
+          folder = (root / os.environ['SOURCE_PATH']).resolve()
+          if not folder.is_relative_to(root):
+              raise SystemExit('SOURCE_PATH must remain inside the checked-out repository')
+          folder.mkdir(parents=True, exist_ok=True)
+          with open(os.environ['GITHUB_ENV'], 'a') as f:
+              f.write(f'QUARTZ_SOURCE_DIR={folder}\n')
+          PY
+          curl --fail --location --retry 3 --silent --show-error \
+            'https://opengameart.org/sites/default/files/basemesh_a1_human_yw_by_girush_2.7z' -o "$RUNNER_TEMP/quartz-source.7z"
+          7z t "$RUNNER_TEMP/quartz-source.7z"
+          7z x -y "$RUNNER_TEMP/quartz-source.7z" -o"$QUARTZ_SOURCE_DIR"
+          find "$QUARTZ_SOURCE_DIR" -type f -print
       - name: Convert
         env:
           SOURCE_PATH: ${{ inputs.source_path }}
@@ -34,7 +55,7 @@ jobs:
           folder=(root/os.environ['SOURCE_PATH']).resolve()
           assert folder.is_relative_to(root)
           models=list(folder.rglob('*.blend'))
-          assert len(models)==1, 'Expected exactly one Blender model'
+          assert len(models)==1, f'Expected exactly one Blender model in {folder}, found {len(models)}: {models}'
           Path(os.environ['RUNNER_TEMP'],'quartz-model-path').write_text(str(models[0]))
           PY
           cat > "$RUNNER_TEMP/export.py" <<'PY'
