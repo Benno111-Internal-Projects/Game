@@ -1,4 +1,4 @@
-Game source: 30adffdd6abda6ebfa777a2cd828b183b7181dd7
-Engine source: refs/heads/main
-Requested build: Shared XPBD cloth/rope physics; 3D World 1 ropes; adaptive control units; topology cuts
+Game source: refs/heads/main
+Engine source: 4744b0c266ee099fa82bf717d50f61ed239ee60a
+Requested build: Faster iOS configuration with fixed SDK capabilities and skipped redundant compiler feature probes
 The Game build push workflow resolves game-main/main and Benno111Engene/main.
