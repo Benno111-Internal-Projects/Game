@@ -1,4 +1,4 @@
-Game source: 8aa6d5685f004e38c5a2c16010f29e7078041e9a
-Engine source: refs/heads/main
-Requested build: Recheck all platforms after fixing JungleRopeMotion pointer mismatch in game/world_campaign.c iOS compile
+Game source: refs/heads/main
+Engine source: fab041c968b90604ef3ebf5cefe930c6877b38cf
+Requested build: Fix iOS SDL2 libiconv linker errors and verify all platforms
 The Game build push workflow resolves game-main/main and Benno111Engene/main.
