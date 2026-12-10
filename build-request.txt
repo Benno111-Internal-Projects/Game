@@ -1,4 +1,4 @@
-Game source: refs/heads/main
-Engine source: 4744b0c266ee099fa82bf717d50f61ed239ee60a
-Requested build: Faster iOS configuration with fixed SDK capabilities and skipped redundant compiler feature probes
+Game source: 7f76ba1f15867a56fbe3f6a4d6fbd772dbfc184e
+Engine source: refs/heads/main
+Requested build: Terrain triangle-reduction milestone 1: seam-locked attribute-aware chunk boundary simplification
 The Game build push workflow resolves game-main/main and Benno111Engene/main.
