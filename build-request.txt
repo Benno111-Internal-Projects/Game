@@ -1,4 +1,4 @@
-Game source: 7f76ba1f15867a56fbe3f6a4d6fbd772dbfc184e
+Game source: 0a37bec21f7dd8cb1727acf9e6d38f0b7fd19b69
 Engine source: refs/heads/main
-Requested build: Terrain triangle-reduction milestone 1: seam-locked attribute-aware chunk boundary simplification
+Requested build: Terrain triangle-reduction milestones: seam-locked attribute-aware edges and fully hidden solid faces
 The Game build push workflow resolves game-main/main and Benno111Engene/main.
