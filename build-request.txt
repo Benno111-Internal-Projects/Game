@@ -1,4 +1,4 @@
-Game source: 0a37bec21f7dd8cb1727acf9e6d38f0b7fd19b69
+Game source: 8aa6d5685f004e38c5a2c16010f29e7078041e9a
 Engine source: refs/heads/main
-Requested build: Terrain triangle-reduction milestones: seam-locked attribute-aware edges and fully hidden solid faces
+Requested build: Recheck all platforms after fixing JungleRopeMotion pointer mismatch in game/world_campaign.c iOS compile
 The Game build push workflow resolves game-main/main and Benno111Engene/main.
