@@ -371,9 +371,6 @@ jobs:
           version="$(xcodebuild -version | tail -n 1 | awk '{print $NF}')"
           sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
           echo "cache-prefix=ios-clang-v1-${RUNNER_ARCH}-${version}-${sdk}-" >> "$GITHUB_OUTPUT"
-          cmake_version="$(cmake --version | head -n 1 | awk '{print $NF}')"
-          image="${ImageVersion:-$(sw_vers -buildVersion)}"
-          echo "configure-prefix=ios-probes-v1-${RUNNER_ARCH}-${version}-${sdk}-${cmake_version}-${image}-" >> "$GITHUB_OUTPUT"
 
       - name: Cache iOS compilation
         if: matrix.platform == 'ios'
@@ -383,48 +380,18 @@ jobs:
           key: ${{ steps.ios-toolchain.outputs.cache-prefix }}${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ${{ steps.ios-toolchain.outputs.cache-prefix }}
 
-      - name: Restore iOS configure probes
-        if: matrix.platform == 'ios'
-        id: ios-probes
-        uses: actions/cache@v4
-        with:
-          path: .deps/game-main/.ios-configure-probes.cmake
-          key: ${{ steps.ios-toolchain.outputs.configure-prefix }}${{ hashFiles('.deps/game-main/**/CMakeLists.txt', '.deps/game-main/**/*.cmake', '.deps/game-main/.deps/Benno111Engene/**/CMakeLists.txt', '.deps/game-main/.deps/Benno111Engene/**/*.cmake') }}
-
       - name: Configure iOS
         if: matrix.platform == 'ios'
         run: |
-          probe_args=()
-          if [[ -s .ios-configure-probes.cmake ]]; then
-            probe_args=(-C "$PWD/.ios-configure-probes.cmake")
-            echo "Reusing verified iOS configure probes"
-          fi
-          time cmake -S . -B build -G Xcode "${probe_args[@]}" \
+          # Fixed device target: avoid executable linking in CMake feature probes
+          # and unnecessary compiler ABI detection. Required package checks remain.
+          time cmake -S . -B build -G Xcode \
             -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphoneos \
             -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
+            -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
             -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO \
             -DCMAKE_XCODE_ATTRIBUTE_COMPILATION_CACHE_ENABLE_CACHING=YES \
             -DCMAKE_XCODE_ATTRIBUTE_COMPILER_INDEX_STORE_ENABLE=NO
-
-          # Reuse only simple internal boolean feature results. Never cache
-          # compiler paths, package paths, or type-size checks with side data.
-          awk '
-            /^[A-Za-z0-9_]+:[A-Za-z]+=/ {
-              split($0, entry, /[:=]/)
-              keys[entry[1]]=1
-            }
-            /^HAVE_[A-Za-z0-9_]+:INTERNAL=(1|0)?$/ {
-              split($0, pair, ":INTERNAL=")
-              probes[pair[1]]=pair[2]
-            }
-            END {
-              for (name in probes) {
-                if (name ~ /^HAVE_SIZE/ || substr(name,6) in keys) continue
-                printf "set(%s \"%s\" CACHE INTERNAL \"Cached iOS configure probe\")\n", name, probes[name]
-              }
-            }
-          ' build/CMakeCache.txt | sort > .ios-configure-probes.cmake
-          echo "Reusable configure probes: $(wc -l < .ios-configure-probes.cmake)"
 
       - name: Build unsigned iOS device app
         if: matrix.platform == 'ios'
