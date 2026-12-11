@@ -1,4 +1,3 @@
-Requested game-main revision: f1c034de69c647777370af2a4a515a8b51599b17
-Requested engine revision: 1b5263653cffac780237b56d11982991a680dbe4
-Reason: Enable native Metal preview and renderer selection/restart.
+Requested game-main revision: 0421b0512f0c2c29fcf32fb7034262ab5dc37398
+Reason: fix Apple SDK Rect typedef collision in native Metal startup menu.
 Game build resolves main on push.
