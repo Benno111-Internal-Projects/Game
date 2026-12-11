@@ -1,4 +1,4 @@
-Requested game-main revision: 3a6561480c64882e8560f57b2c96765cb4807719
-Requested engine revision: 6cd6298ae8c0bf6039cf3d24ebf0127bd1d39497
-Reason: native Metal full-game scene submissions, remove GL framebuffer compositor and add policy tests.
+Requested game-main revision: 6c599452767789c371f3cf39a81fa079a77d4121
+Requested engine revision: 9131cb4f0a2fefaf19cb76594158c31aa318dc33
+Reason: first-class native raylib Metal renderer with independent resource state and Metal-only window lifecycle.
 Game build resolves main on push.
