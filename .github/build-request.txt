@@ -1,4 +1,4 @@
-Requested game-main revision: 54b9981b03aded95072156c21162bedce8ad5b19
-Requested engine revision: 355feecc16232b7a6f36aaf30a747c8000e9086f
-Reason: native Metal campaign and maze lighting, visibility, sky, water and iOS exposure.
+Requested game-main revision: 8d0917981ffec10d0606bf8584c7d58abd5531dd
+Requested engine revision: 125365524377c2587be318826d8cf22c1bbe45ad
+Reason: fix iOS compiler errors caused by PixelFormat helper name collision.
 Game build resolves main on push.
