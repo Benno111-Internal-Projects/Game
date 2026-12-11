@@ -1,3 +1,3 @@
-Requested game-main revision: a22c0d2e5c354aee09ad21109c45c9bed3982754
-Reason: iOS startup OpenGL and Metal renderer selector.
+Requested game-main revision: 607bdb80f4637004591ab3558ccfad23fdd2ba9f
+Reason: Metal-only startup before explicit OpenGL ES selection.
 Game build resolves main on push.

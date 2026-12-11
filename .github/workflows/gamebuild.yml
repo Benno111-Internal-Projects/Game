@@ -115,6 +115,14 @@ jobs:
           if [[ -f tests/test_build_patch.py ]]; then python tests/test_build_patch.py; fi
           if [[ -f tests/test_asset_store.py ]]; then python tests/test_asset_store.py; fi
 
+      - name: Test renderer selection policy
+        if: matrix.platform == 'linux'
+        run: |
+          if [[ -f tests/renderer_restart_test.c ]]; then
+            cc -std=c11 -O2 -DNDEBUG -Wall -Wextra -Werror -Igame tests/renderer_restart_test.c -o "$RUNNER_TEMP/renderer-restart-test"
+            "$RUNNER_TEMP/renderer-restart-test"
+          fi
+
       - name: Install Linux build dependencies
         if: matrix.platform == 'linux'
         run: |
