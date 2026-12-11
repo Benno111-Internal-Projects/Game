@@ -126,6 +126,10 @@ jobs:
             cc -std=c11 -O2 -DNDEBUG -Wall -Wextra -Werror -Igame tests/metal_preview_test.c -o "$RUNNER_TEMP/metal-preview-test"
             "$RUNNER_TEMP/metal-preview-test"
           fi
+          if [[ -f tests/metal_gameplay_test.c ]]; then
+            cc -std=c11 -O2 -DNDEBUG -Wall -Wextra -Werror -Igame tests/metal_gameplay_test.c -lm -o "$RUNNER_TEMP/metal-gameplay-test"
+            "$RUNNER_TEMP/metal-gameplay-test"
+          fi
 
       - name: Install Linux build dependencies
         if: matrix.platform == 'linux'
