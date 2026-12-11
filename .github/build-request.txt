@@ -1,3 +1,3 @@
-Requested game-main revision: 955f9525dafccd42e69557c03517245c7e5d3825
-Reason: GLES2 compact texture compatibility fix.
+Requested Benno111Engene revision: 20dfa6f8c7d4cf161f6b34d1e5cb85b876a40c87
+Reason: Compile-check native Metal raylib overlay foundation; existing iOS GLES renderer stays active.
 Game build resolves main on push.
