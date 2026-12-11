@@ -1,3 +1,3 @@
-Requested Benno111Engene revision: 20dfa6f8c7d4cf161f6b34d1e5cb85b876a40c87
-Reason: Compile-check native Metal raylib overlay foundation; existing iOS GLES renderer stays active.
+Requested game-main revision: 1e9d333acd0519c143a3d322928bceff4b6c9d1e
+Reason: iOS graphics settings and in-process OpenGL ES restart preparation. Metal remains disabled pending full renderer integration.
 Game build resolves main on push.
