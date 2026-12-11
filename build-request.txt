@@ -1,4 +1,4 @@
 Game source: refs/heads/main
-Engine source: fab041c968b90604ef3ebf5cefe930c6877b38cf
-Requested build: Fix iOS SDL2 libiconv linker errors and verify all platforms
+Engine source: af2640a471ecb01c3620940f505ce1add2f06219
+Requested build: Mobile wireframe active render dimensions correction for manual device verification
 The Game build push workflow resolves game-main/main and Benno111Engene/main.
