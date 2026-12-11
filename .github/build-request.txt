@@ -1,3 +1,3 @@
-Requested game-main revision: 1e9d333acd0519c143a3d322928bceff4b6c9d1e
-Reason: iOS graphics settings and in-process OpenGL ES restart preparation. Metal remains disabled pending full renderer integration.
+Requested game-main revision: a22c0d2e5c354aee09ad21109c45c9bed3982754
+Reason: iOS startup OpenGL and Metal renderer selector.
 Game build resolves main on push.
