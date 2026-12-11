@@ -1,4 +1,4 @@
-Requested game-main revision: 8d0917981ffec10d0606bf8584c7d58abd5531dd
-Requested engine revision: 125365524377c2587be318826d8cf22c1bbe45ad
-Reason: fix iOS compiler errors caused by PixelFormat helper name collision.
+Requested game-main revision: 62ba4694f19ef539e3a9626d966d72d208cd519a
+Requested engine revision: a1296d795e8f2071a3dab7aa48f474f6ea4eea83
+Reason: fix Metal drawable acquisition during iOS asset import and keep startup progress responsive.
 Game build resolves main on push.
