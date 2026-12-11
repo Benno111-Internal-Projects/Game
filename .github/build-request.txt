@@ -1,3 +1,4 @@
-Requested game-main revision: 607bdb80f4637004591ab3558ccfad23fdd2ba9f
-Reason: Metal-only startup before explicit OpenGL ES selection.
+Requested game-main revision: f1c034de69c647777370af2a4a515a8b51599b17
+Requested engine revision: 1b5263653cffac780237b56d11982991a680dbe4
+Reason: Enable native Metal preview and renderer selection/restart.
 Game build resolves main on push.
