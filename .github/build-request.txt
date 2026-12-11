@@ -1,4 +1,4 @@
-Requested game-main revision: b16d1cc458165ee60247f548da96350bd2d8b8ab
-Requested engine revision: 83a2cb0e094021f0135a410f76e039415f9a3405
-Reason: full-game hybrid Metal compatibility mode and native compositor diagnostics.
+Requested game-main revision: 3a6561480c64882e8560f57b2c96765cb4807719
+Requested engine revision: 6cd6298ae8c0bf6039cf3d24ebf0127bd1d39497
+Reason: native Metal full-game scene submissions, remove GL framebuffer compositor and add policy tests.
 Game build resolves main on push.

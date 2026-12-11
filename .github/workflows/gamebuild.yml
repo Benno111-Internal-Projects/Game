@@ -130,9 +130,9 @@ jobs:
             cc -std=c11 -O2 -DNDEBUG -Wall -Wextra -Werror -Igame tests/metal_gameplay_test.c -lm -o "$RUNNER_TEMP/metal-gameplay-test"
             "$RUNNER_TEMP/metal-gameplay-test"
           fi
-          if [[ -f .deps/Benno111Engene/tests/metal_compat_policy_test.c ]]; then
-            cc -std=c11 -O2 -DNDEBUG -Wall -Wextra -Werror -I.deps/Benno111Engene/framework/raylib-metal .deps/Benno111Engene/tests/metal_compat_policy_test.c -o "$RUNNER_TEMP/metal-compat-test"
-            "$RUNNER_TEMP/metal-compat-test"
+          if [[ -f .deps/Benno111Engene/tests/metal_scene_policy_test.c ]]; then
+            cc -std=c11 -O2 -DNDEBUG -Wall -Wextra -Werror -I.deps/Benno111Engene/framework/raylib-metal .deps/Benno111Engene/tests/metal_scene_policy_test.c -o "$RUNNER_TEMP/metal-scene-test"
+            "$RUNNER_TEMP/metal-scene-test"
           fi
 
       - name: Install Linux build dependencies
