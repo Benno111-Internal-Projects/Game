@@ -1,4 +1,4 @@
-Requested game-main revision: 6c599452767789c371f3cf39a81fa079a77d4121
-Requested engine revision: 9131cb4f0a2fefaf19cb76594158c31aa318dc33
-Reason: first-class native raylib Metal renderer with independent resource state and Metal-only window lifecycle.
+Requested game-main revision: 54b9981b03aded95072156c21162bedce8ad5b19
+Requested engine revision: 355feecc16232b7a6f36aaf30a747c8000e9086f
+Reason: native Metal campaign and maze lighting, visibility, sky, water and iOS exposure.
 Game build resolves main on push.
