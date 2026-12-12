@@ -1,4 +1,4 @@
-Requested game-main revision: 752dc2c3e54e09ba6e2be7311b28fd26c603c243
+Requested game-main revision: fad48757e3f7801654f4f9d4319013bd8c590652
 Requested engine revision: 34c28244b50e1157c4ba62800512e7d7c69d7bd1
-Reason: native Metal render targets, mipmaps, blend modes and responsive memory-aware asset loading.
+Reason: cross-platform error screens and native crash journal.
 Game build resolves main on push.
