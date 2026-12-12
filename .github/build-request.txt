@@ -1,4 +1,4 @@
-Requested game-main revision: 1d487fe784cf3d417ecbbac589f0ba4aa33dd4a6
-Requested engine revision: 34c28244b50e1157c4ba62800512e7d7c69d7bd1
-Reason: load mode assets on demand and isolate Metal startup failures.
+Requested game-main revision: f6d9ed2622a273b5eac16dd351c757547685e66b
+Requested engine revision: 1c5bf9f60ecaf2c590d3a469167f3aba69b680d2
+Reason: ordered Metal maze, performance, terrain, geometry, hair, API and diagnostic overlay fixes.
 Game build resolves main on push.
