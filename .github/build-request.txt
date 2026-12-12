@@ -1,4 +1,4 @@
-Requested game-main revision: f6d9ed2622a273b5eac16dd351c757547685e66b
-Requested engine revision: 1c5bf9f60ecaf2c590d3a469167f3aba69b680d2
-Reason: ordered Metal maze, performance, terrain, geometry, hair, API and diagnostic overlay fixes.
+Requested game-main revision: refs/heads/main
+Requested engine revision: ab354e655222fc1aea7478f9a6beef022a668d3d
+Reason: Metal mesh attribute buffer lookup optimization for device performance verification.
 Game build resolves main on push.
