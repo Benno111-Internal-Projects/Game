@@ -1,4 +1,4 @@
-Requested game-main revision: fad48757e3f7801654f4f9d4319013bd8c590652
+Requested game-main revision: 1d487fe784cf3d417ecbbac589f0ba4aa33dd4a6
 Requested engine revision: 34c28244b50e1157c4ba62800512e7d7c69d7bd1
-Reason: cross-platform error screens and native crash journal.
+Reason: load mode assets on demand and isolate Metal startup failures.
 Game build resolves main on push.
