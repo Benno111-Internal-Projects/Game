@@ -1,4 +1,4 @@
-Requested game-main revision: 90e0179266e8588c63373a87e9867ae4a27abe4a
-Requested engine revision: refs/heads/main
-Reason: Maze editor generator with 12x12 through 80x80 sizes.
+Requested game-main revision: 87331fc3b6bec802f54d9189dbd21ccb6c097ffa
+Requested engine revision: ab354e655222fc1aea7478f9a6beef022a668d3d
+Reason: Build merged wildlife filtering, battery policy, Muriel intro and world lighting (#33, #29, #31, #34).
 Game build resolves main on push.
